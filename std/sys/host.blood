@@ -438,6 +438,24 @@ pub fn std.sys.IoError.is_interrupted(e: std.sys.IoError) -> bool {
     e.kind.is_interrupted()
 }
 
+/// True for a full disk or exhausted storage quota. Windows maps both to
+/// ENOSPC. POSIX targets also report a target-specific EDQUOT.
+pub fn std.sys.IoKind.is_storage_full(kind: std.sys.IoKind) -> bool {
+    let .Other { code } = kind else { return false }
+    if code == std.os.ENOSPC { return true }
+    match std.os.target() {
+        .Linux => code == 122,
+        .MacOs | .Wasm => code == 69,
+        .Windows => false,
+    }
+}
+
+/// Tests for a full disk or exhausted storage quota without losing the path or native code.
+@inline
+pub fn std.sys.IoError.is_storage_full(e: std.sys.IoError) -> bool {
+    e.kind.is_storage_full()
+}
+
 /// Reads standard input to its end into one `Bytes`, failing `Invalid` naming `"<stdin>"` once
 /// more than `cap` bytes are available.
 ///
