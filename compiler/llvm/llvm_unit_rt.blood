@@ -327,6 +327,7 @@ priv fn push_wasi_stdio(mut out: str) {
         ("entry", [
             "switch i32 %err, label %io [",
             "  i32 2, label %access   i32 6, label %again   i32 8, label %badf",
+            "  i32 19, label %dquot",
             "  i32 22, label %fbig    i32 27, label %intr   i32 28, label %inval",
             "  i32 31, label %isdir   i32 48, label %nomem  i32 51, label %nospc",
             "  i32 58, label %notsup  i32 63, label %perm   i32 64, label %pipe",
@@ -334,6 +335,7 @@ priv fn push_wasi_stdio(mut out: str) {
             "]",
         ]),
         ("access", ["ret i32 13"]), ("again", ["ret i32 35"]), ("badf", ["ret i32 9"]),
+        ("dquot", ["ret i32 69"]),
         ("fbig", ["ret i32 27"]), ("intr", ["ret i32 4"]), ("inval", ["ret i32 22"]),
         ("isdir", ["ret i32 21"]), ("nomem", ["ret i32 12"]), ("nospc", ["ret i32 28"]),
         ("notsup", ["ret i32 45"]), ("perm", ["ret i32 1"]), ("pipe", ["ret i32 32"]),
