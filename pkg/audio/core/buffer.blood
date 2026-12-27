@@ -203,6 +203,7 @@ priv fn wav_parse_info(data: [u8]) -> WavInfo fails { Error } {
     let channels: u16 = 0u16
     let sample_rate: u32 = 0u32
     let bits_per_sample: u16 = 0u16
+    let block_align: u16 = 0u16
     let has_fmt = false
     let data_off: u64 = 0
     let data_len: u64 = 0
@@ -219,6 +220,7 @@ priv fn wav_parse_info(data: [u8]) -> WavInfo fails { Error } {
             let raw_fmt = std.bytes.load_u16_le(data, body)
             channels = std.bytes.load_u16_le(data, body + 2)
             sample_rate = std.bytes.load_u32_le(data, body + 4)
+            block_align = std.bytes.load_u16_le(data, body + 12)
             bits_per_sample = std.bytes.load_u16_le(data, body + 14)
             if raw_fmt == 0xFFFEu16 {
                 if chunk_sz < 40u64 { fail sound_err("truncated WAV extensible fmt chunk") }
@@ -253,6 +255,7 @@ priv fn wav_parse_info(data: [u8]) -> WavInfo fails { Error } {
     }
     let bps = (bits_per_sample / 8u16).to_u64()
     let frame_bytes = channels.to_u64() * bps
+    if block_align.to_u64() != frame_bytes { fail sound_err("unsupported WAV block alignment") }
     if frame_bytes == 0u64 || data_len % frame_bytes != 0 {
         fail sound_err("incomplete WAV frame")
     }
