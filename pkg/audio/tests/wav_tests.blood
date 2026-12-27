@@ -340,3 +340,19 @@ test "WAV decode stops at the declared RIFF size and rejects chunks past it" {
     assert (try decode_wav_mono(pad_past.view_of())) is .Err(_)
     assert (try decode_wav(pad_past.view_of())) is .Err(_)
 }
+
+test "WAV rejects frame alignment inconsistent with packed samples" {
+    // Three 24-bit values in four-byte frames also fit four packed samples.
+    let bytes: [u8; 12] = [0, 0, 64, 0, 0, 0, 64, 0, 0, 0, 64, 0]
+    let padded = wavtest_wav(1u16, 1u16, 48000u32, 24u16, bytes)
+    padded[28] = 0; padded[29] = 0xEE; padded[30] = 2
+    padded[32] = 4
+    assert (try decode_wav_mono(padded.view_of())) is .Err(_)
+    assert (try decode_wav(padded.view_of())) is .Err(_)
+
+    // The JUNK chunk moves the extensible fmt body twelve bytes later.
+    let short = wavtest_wav_extensible(3u16, 2u16, 48000u32, 32u16, [0u8, 0, 0, 0, 0, 0, 0, 0])
+    short[44] = 4
+    assert (try decode_wav_mono(short.view_of())) is .Err(_)
+    assert (try decode_wav(short.view_of())) is .Err(_)
+}
