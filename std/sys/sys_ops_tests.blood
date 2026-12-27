@@ -729,3 +729,22 @@ test "IoKind.is_interrupted and IoError.is_interrupted match EINTR only" {
     assert !(std.sys.IoError { kind: std.sys.IoKind.Other { code: 0i32 }, path: "" }).is_interrupted()
     assert !(std.sys.IoError { kind: std.sys.IoKind.BrokenPipe, path: "sock" }).is_interrupted()
 }
+
+test "storage full distinguishes quota and capacity from unrelated I/O errors" {
+    provide { std.sim.SimDisk, std.sys.SimFs } {
+        std.sim.Disk.faults(std.sim.SimFsFaults { space: 4u64, eio_at: 0u64 })
+        let write = try std.sys.write_text("/example", "abcde")
+        assert write is .Err(err) && err.is_storage_full() && err.kind is .Other { code } && code == std.os.ENOSPC
+    }
+    assert std.sys.io_of(std.os.ENOSPC, "/example").is_storage_full()
+    assert !std.sys.io_of(std.os.EIO, "/example").is_storage_full()
+    assert !std.sys.io_of(std.os.EACCES, "/example").is_storage_full()
+    assert !std.sys.IoKind.WouldBlock.is_storage_full()
+    let linux_quota = std.sys.IoKind.Other { code: 122 }
+    let darwin_quota = std.sys.IoKind.Other { code: 69 }
+    match std.os.target() {
+        .Linux => assert linux_quota.is_storage_full() && !darwin_quota.is_storage_full(),
+        .MacOs | .Wasm => assert darwin_quota.is_storage_full() && !linux_quota.is_storage_full(),
+        .Windows => assert !linux_quota.is_storage_full() && !darwin_quota.is_storage_full(),
+    }
+}

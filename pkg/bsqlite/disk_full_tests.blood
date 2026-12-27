@@ -1,5 +1,15 @@
 namespace bsqlite
 
+/// Target POSIX `EDQUOT` errno (`122` on Linux, `69` on macOS/Wasm), or
+/// `None` on Windows where disk-quota errors map onto `std.os.ENOSPC`.
+priv fn posix_edquot() -> Option<i32> {
+    match std.os.target() {
+        .Linux => .Some(122),
+        .MacOs | .Wasm => .Some(69),
+        .Windows => .None,
+    }
+}
+
 @derive(Copy, std.Eq)
 priv enum FaultOp {
     None,
